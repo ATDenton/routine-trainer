@@ -153,7 +153,7 @@ const ENGINE = (() => {
   const under = (p, S) => { const l = p[S + 'L']; return add(l.an, add(mul(l.foot, .03), [0, -.05, 0])); };
   function touch(P, list, c, film) {
     for (const k of list) {
-      if (film && k.full) continue; // this grip belongs to the full version only
+      if (film ? k.full : k.film) continue; // this grip belongs to the other version
       if (c < k.from - .45 || c > k.to + .45) continue; const a = P[k.who], b = P[k.on]; if (!a || !b) continue;
       const u = Math.min(clamp((c - k.from) / .45 + 1, 0, 1), clamp((k.to - c) / .45 + 1, 0, 1)), w = u * u * (3 - 2 * u), A = a[k.hand + 'A'], t = POINT[k.point](b); if (k.off) t[0] += k.off[0], t[1] += k.off[1], t[2] += k.off[2];
       const d = sub(t, A.sh), L = len(d), goal = L > (B.upper + B.fore) * .995 ? add(A.sh, mul(d, (B.upper + B.fore) * .995 / L)) : t, wr = mix(A.wr, goal, w), out = a.T.flat.x.map(v => v * (k.hand === 'R' ? -1 : 1)), pole = norm(add(add(mul(sub(A.el, mix(A.sh, A.wr, .5)), 1.5 * (1 - w)), mul(out, .8 * w + .05)), [0, -.45 * w, 0])), r = ik(A.sh, wr, B.upper, B.fore, pole);
