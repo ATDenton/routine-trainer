@@ -1,6 +1,6 @@
 (async () => {
 const $ = id => document.getElementById(id), J = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-let ch, secs, times; try { [ch, secs, times] = await Promise.all([J('choreography.json'), J('sections.json'), J('lyric-timings.json').catch(() => ({ lines: {} }))]); } catch (e) { $('fail').textContent = 'The moves could not be loaded. Check your connection and reload the page.'; $('fail').hidden = false; return; }
+let ch, secs, times; try { [ch, secs, times] = await Promise.all([J('choreography.json?v=3bbf85b000'), J('sections.json?v=b5eb1bcaf4'), J('lyric-timings.json?v=bbbb46e394').catch(() => ({ lines: {} }))]); } catch (e) { $('fail').textContent = 'The moves could not be loaded. Check your connection and reload the page.'; $('fail').hidden = false; return; }
 const M = ENGINE.load(ch), END = ch.counts, LAST = ch.end - .5, SPB = 60 / ch.bpm, T0 = ch.firstBeatSeconds + ch.startBeat * SPB, E0 = ch.startBeat / 8 + 1;
 const sec = c => T0 + c * SPB, cnt = t => (t - T0) / SPB, clampC = c => Math.max(0, Math.min(END, c));
 const S = { c: 0, who: 'all', play: false, view: 'front', mirror: false, paths: false, music: false, click: false, lyrics: true, tags: false, loop: 'all', a: 0, b: 8, speed: 100, film: false };
@@ -60,7 +60,7 @@ $('speed').oninput = e => { S.speed = +e.target.value; rate(); sync(); };
 addEventListener('keydown', e => { if (e.target.matches('input,select')) return; const k = e.key; if (k === 'ArrowRight') $('next').click(); else if (k === 'ArrowLeft') $('prev').click(); else if (k === ' ' && e.target.tagName !== 'BUTTON') $('play').click(); else return; e.preventDefault(); });
 
 // ---------- sound: while music plays, its position is the clock ----------
-let song = 'music.mp3'; fetch(song).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { song = URL.createObjectURL(b); }).catch(() => {});
+let song = 'music.mp3?v=bd56bdcc0e'; fetch(song).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { song = URL.createObjectURL(b); }).catch(() => {});
 let audio = null, ctx = null, run = 0, est = 0, seekTo = null;
 const byMusic = () => S.music && S.speed >= 50 && audio;
 function loadMusic() { if (audio) return; audio = new Audio(); audio.preload = 'auto'; audio.src = song; audio.preservesPitch = audio.webkitPreservesPitch = audio.mozPreservesPitch = true; audio.onerror = () => { msg = 'The music file could not be loaded, so you hear clicks.'; S.music = false; S.click = true; audio = null; sync(); }; audio.currentTime = sec(S.c); rate(); }
@@ -79,7 +79,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.p
 
 // ---------- lyrics: words come from your file when the page runs ----------
 let words = null, lineNow = null, nudge = {}; try { nudge = JSON.parse(localStorage.getItem('lyric-nudge') || '{}'); } catch (e) {}
-fetch('lyrics.txt').then(r => r.ok ? r.text() : Promise.reject()).then(t => { const L = t.split(/\r?\n/); words = Object.entries(times.lines).filter(([n, v]) => v.t !== null && (L[n - 1] || '').trim()).map(([n, v]) => ({ n: +n, t: v.t, text: L[n - 1], est: v.match === 'est' })); lineNow = undefined; lyric(); }).catch(() => { words = null; });
+fetch('lyrics.txt?v=13c1d301e7').then(r => r.ok ? r.text() : Promise.reject()).then(t => { const L = t.split(/\r?\n/); words = Object.entries(times.lines).filter(([n, v]) => v.t !== null && (L[n - 1] || '').trim()).map(([n, v]) => ({ n: +n, t: v.t, text: L[n - 1], est: v.match === 'est' })); lineNow = undefined; lyric(); }).catch(() => { words = null; });
 const lt = w => w.t + (nudge[w.n] || 0);
 function show(el, w) { el.textContent = ''; if (!w) return; for (const s of w.text.split(/(\([^)]*\)|\[[^\]]*\])/)) if (s) { if (/^[([]/.test(s)) { const i = document.createElement('i'); i.textContent = s.slice(1, -1); el.append(i); } else el.append(s); } }
 function lyric() { const on = S.lyrics && words; $('lyrics').hidden = $('nudge').hidden = !on; if (!on) return; const t = sec(S.c) + .05; let i = -1; words.forEach((w, k) => { if (lt(w) <= t) i = k; }); const k = i + '|' + JSON.stringify(nudge); if (k === lineNow) return; lineNow = k; show($('now'), words[i]); show($('soon'), words[i + 1]); const w = words[i]; $('nl').textContent = w ? `Lyric timing, line ${w.n}: ${nudge[w.n] ? (nudge[w.n] > 0 ? '+' : '') + nudge[w.n].toFixed(1) + ' s' : 'as set'}${w.est ? ' (estimated)' : ''}` : 'Lyric timing'; for (const b of ['early', 'late', 'zero']) $(b).disabled = !w; $('nudge').dataset.line = w ? w.n : ''; }
